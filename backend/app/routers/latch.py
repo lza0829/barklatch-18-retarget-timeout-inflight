@@ -2,8 +2,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from app.db import db
+from app.db import db, write_db
 from app.services.common import emit, now_iso, row_to_dict, rows_to_list
+from app.services.timeflow import settle_open_order_on_trip
 
 router = APIRouter(tags=["复位闩"])
 
@@ -33,7 +34,7 @@ def list_latch_events(board_id: int | None = None):
 
 @router.post("/闩/扳闩")
 def trip_latch(body: TripIn):
-    with db() as conn:
+    with write_db() as conn:
         b = conn.execute("SELECT * FROM boards WHERE id=?", (body.board_id,)).fetchone()
         if not b:
             raise HTTPException(404, "板不存在")
@@ -49,6 +50,8 @@ def trip_latch(body: TripIn):
             "INSERT INTO latch_events(board_id, action, generation, at, detail) VALUES (?,?,?,?,?)",
             (body.board_id, "扳闩", gen, now, body.reason),
         )
+        # 在途喂中单若存在，必须同笔按单内锁定超时戳收口，禁止吃板规超时现值（新秒）。
+        settled_order = settle_open_order_on_trip(conn, body.board_id, body.reason, now)
         win_sec = int(_setting(conn, "reset_window_sec", "20"))
         closes = (datetime.now(timezone.utc) + timedelta(seconds=win_sec)).replace(microsecond=0).isoformat()
         conn.execute(
@@ -64,12 +67,13 @@ def trip_latch(body: TripIn):
         return {
             "latch": row_to_dict(conn.execute("SELECT * FROM latch_events WHERE id=?", (cur.lastrowid,)).fetchone()),
             "board": row_to_dict(conn.execute("SELECT * FROM boards WHERE id=?", (body.board_id,)).fetchone()),
+            "收口单": row_to_dict(settled_order) if settled_order else {},
         }
 
 
 @router.post("/闩/恢复")
 def recover_latch(body: TripIn):
-    with db() as conn:
+    with write_db() as conn:
         b = conn.execute("SELECT * FROM boards WHERE id=?", (body.board_id,)).fetchone()
         if not b:
             raise HTTPException(404, "板不存在")

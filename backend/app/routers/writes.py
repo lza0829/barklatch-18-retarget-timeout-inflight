@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from app.db import db
+from app.db import db, write_db
 from app.services.common import emit, now_iso, row_to_dict, rows_to_list
 
 router = APIRouter(tags=["业务写口"])
@@ -27,7 +27,7 @@ def list_writes(board_id: int | None = None):
 
 @router.post("/写口/试写")
 def try_write(body: WriteIn):
-    with db() as conn:
+    with write_db() as conn:
         b = conn.execute("SELECT * FROM boards WHERE id=?", (body.board_id,)).fetchone()
         if not b:
             raise HTTPException(404, "板不存在")

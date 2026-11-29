@@ -4,6 +4,7 @@ import { api } from "../api";
 export default function Latch() {
   const [boards, setBoards] = useState([]);
   const [events, setEvents] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [boardId, setBoardId] = useState(1);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
@@ -11,8 +12,10 @@ export default function Latch() {
   const load = async () => {
     setErr("");
     try {
-      setBoards(await api.boards());
-      setEvents(await api.latchEvents());
+      const [b, ev, os] = await Promise.all([api.boards(), api.latchEvents(), api.orders()]);
+      setBoards(b);
+      setEvents(ev);
+      setOrders(os);
     } catch (e) {
       setErr(String(e.message || e));
     }
@@ -26,8 +29,13 @@ export default function Latch() {
     setErr("");
     setMsg("");
     try {
-      await api.trip({ board_id: Number(boardId), reason: "超时未喂" });
-      setMsg("已扳闩并开复位窗");
+      const res = await api.trip({ board_id: Number(boardId), reason: "超时未喂" });
+      const settled = res?.收口单;
+      setMsg(
+        settled && settled.id
+          ? `已扳闩并开复位窗；在途单#${settled.id} 按单内锁定${settled.locked_timeout_sec}s 收口（未吃板规现值）`
+          : "已扳闩并开复位窗（无在途单）"
+      );
       await load();
     } catch (e) {
       setErr(String(e.message || e));
@@ -69,6 +77,44 @@ export default function Latch() {
         </div>
         {err && <div className="err">{err}</div>}
         {msg && <div className="ok">{msg}</div>}
+      </div>
+      <div className="panel">
+        <h3>喂中单收口旁读（核复位闩是否误吃新秒）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>单号</th>
+              <th>板</th>
+              <th>状态</th>
+              <th>开喂快照</th>
+              <th>单内锁定</th>
+              <th>收口秒</th>
+              <th>收口原因</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.slice(0, 12).map((o) => (
+              <tr key={o.id}>
+                <td className="mono">{o.id}</td>
+                <td className="mono">{o.board_id}</td>
+                <td>
+                  <span className={`tag ${o.status === "喂中" ? "tripped" : "open"}`}>{o.status}</span>
+                </td>
+                <td className="mono">{o.snapshot_timeout_sec}s</td>
+                <td className="mono strong">{o.locked_timeout_sec}s</td>
+                <td className="mono">{o.settled_timeout_sec != null ? `${o.settled_timeout_sec}s` : "-"}</td>
+                <td>{o.close_reason || "-"}</td>
+              </tr>
+            ))}
+            {!orders.length && (
+              <tr>
+                <td colSpan="7" className="muted-text">
+                  暂无喂中单
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
       <div className="panel">
         <table>

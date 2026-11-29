@@ -6,6 +6,17 @@ from app.services.common import emit, now_iso
 def seed_if_empty() -> None:
     with db() as conn:
         init_schema(conn)
+        # 幂等补板规：老库升级时缺项自动补齐，不覆盖已有取值。
+        for key, value in (
+            ("default_timeout_sec", "8"),
+            ("reset_window_sec", "20"),
+            ("miss_auto_open", "1"),
+            ("inflight_timeout_policy", "快照"),
+        ):
+            conn.execute(
+                "INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
+                (key, value),
+            )
         n = conn.execute("SELECT COUNT(*) AS c FROM boards").fetchone()["c"]
         if n:
             return
@@ -25,8 +36,4 @@ def seed_if_empty() -> None:
                 "INSERT INTO feed_ticks(board_id, generation, at, source) VALUES (?,?,?,?)",
                 (bid, 1, now, "种子"),
             )
-        conn.execute(
-            "INSERT INTO settings(key, value) VALUES (?, ?), (?, ?), (?, ?)",
-            ("default_timeout_sec", "8", "reset_window_sec", "20", "miss_auto_open", "1"),
-        )
         emit(conn, "种子", "三块板已登记，节拍世代=1，闩态=开闩")

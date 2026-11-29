@@ -161,6 +161,12 @@ th { color: var(--muted); font-weight: 600; }
 .tag.tripped { background: #3a1c16; color: #f0a090; }
 .err { color: #f0a090; margin: 8px 0; }
 .ok { color: var(--ok); margin: 8px 0; }
+.muted-text { color: var(--muted); }
+.strong { font-weight: 700; color: var(--amber); }
+.row-open { background: #2a211855; }
+.lever { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lever input { padding: 6px 8px; }
+h3 { margin: 0 0 12px; font-size: 16px; color: var(--amber); }
 
 .tick-strip {
   display: flex;

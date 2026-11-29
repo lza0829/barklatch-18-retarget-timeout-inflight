@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+.npm-cache/
+dist/
+
+# 本地数据与日志
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log

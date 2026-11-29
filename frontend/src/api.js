@@ -24,6 +24,19 @@ export const api = {
   retireBoard: (id) => req(`/板卡/${id}/撤册`, { method: "POST" }),
   feeds: (boardId) => req(boardId ? `/节拍?board_id=${boardId}` : "/节拍"),
   feed: (body) => req("/节拍/喂狗", { method: "POST", body: JSON.stringify(body) }),
+  settle: (body) => req("/节拍/收口", { method: "POST", body: JSON.stringify(body) }),
+  orders: (boardId, status) => {
+    const q = new URLSearchParams();
+    if (boardId) q.set("board_id", boardId);
+    if (status) q.set("status", status);
+    const s = q.toString();
+    return req(`/喂中单${s ? `?${s}` : ""}`);
+  },
+  replayOrder: (orderId) => req(`/喂中单/${orderId}/重放`),
+  updateTimeout: (boardId, body) =>
+    req(`/板卡/${boardId}/超时`, { method: "POST", body: JSON.stringify(body) }),
+  timeoutChanges: (boardId) => req(boardId ? `/超时/流水?board_id=${boardId}` : "/超时/流水"),
+  timeoutFollows: (boardId) => req(boardId ? `/超时/跟随?board_id=${boardId}` : "/超时/跟随"),
   latchEvents: (boardId) => req(boardId ? `/闩事件?board_id=${boardId}` : "/闩事件"),
   trip: (body) => req("/闩/扳闩", { method: "POST", body: JSON.stringify(body) }),
   recover: (body) => req("/闩/恢复", { method: "POST", body: JSON.stringify(body) }),

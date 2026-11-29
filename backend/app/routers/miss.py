@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from app.db import db
+from app.db import db, write_db
 from app.services.common import emit, now_iso, row_to_dict, rows_to_list
 
 router = APIRouter(tags=["漏喂台账"])
@@ -27,7 +27,7 @@ def list_miss(board_id: int | None = None):
 
 @router.post("/漏喂/关闭")
 def close_miss(body: CloseIn):
-    with db() as conn:
+    with write_db() as conn:
         row = conn.execute("SELECT * FROM miss_ledgers WHERE id=?", (body.ledger_id,)).fetchone()
         if not row:
             raise HTTPException(404, "台账不存在")
